@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>אנגלית כיתה ז׳ 🎓</title>
 <meta name="theme-color" content="#5B2A86">
 <meta name="description" content="כרטיסיות אנגלית לכיתה ז׳">
@@ -22,6 +22,7 @@
 
 html, body {
 height: 100vh;
+height: 100dvh;
 overflow: hidden;
 }
 
@@ -34,6 +35,7 @@ justify-content: space-between;
 margin: 0;
 background: linear-gradient(180deg, #EDE3F6 0%, var(--bg) 45%, #FBF8F2 100%);
 padding: 10px 15px;
+padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
 box-sizing: border-box;
 color: var(--text);
 -webkit-tap-highlight-color: transparent;
@@ -196,18 +198,43 @@ flex: 1;
 }
 
 /* Card Section */
+.header-container, .footer-container { flex: 0 0 auto; }
+
 .card-container {
 display: flex;
 flex-direction: column;
 align-items: center;
+justify-content: center;
 width: 100%;
 max-width: 360px;
 margin: 4px 0;
+flex: 1 1 auto;
+min-height: 0;
+}
+
+.footer-meta {
+position: relative;
+display: flex;
+justify-content: center;
+align-items: center;
+width: 100%;
+min-height: 20px;
+}
+#app-ver {
+position: absolute;
+left: 0;
+top: 50%;
+transform: translateY(-50%);
+font-size: 10px;
+color: #8a7a99;
+opacity: .8;
+pointer-events: none;
 }
 
 .card {
 width: 100%;
 height: 230px;
+flex: 0 1 230px;
 background: white;
 border-radius: 16px;
 box-shadow: 0 10px 25px rgba(91,42,134,0.14);
@@ -307,6 +334,38 @@ justify-content: center;
 font-weight: 800;
 color: #a4b0be;
 font-size: 16px;
+}
+
+/* v1.2: התאמה לגובה של דפדפן בטלפון (סרגל כתובת + סרגל תחתון) */
+@media (max-height: 720px) {
+body { padding-top: 6px; justify-content: flex-start; }
+.header-container { gap: 5px; }
+.grade-badge { font-size: 14px; padding: 3px 14px; }
+.stars-container { font-size: 20px; }
+.list-btn { padding: 5px 4px; }
+.btn-tool { padding: 5px 8px; }
+.card-container { margin: 2px 0; }
+.card { height: auto; flex: 1 1 auto; min-height: 120px; max-height: 230px; padding: 12px; }
+.flip-hint { margin-top: 4px; }
+.hard-row { margin-top: 4px; }
+.hard-btn { min-height: 36px; padding: 6px 16px; }
+.footer-container { gap: 3px; margin-bottom: 0; }
+.btn-nav { padding: 9px 10px; }
+.btn-audio { padding: 7px 16px; }
+}
+@media (max-height: 620px) {
+body { padding-top: 4px; }
+.header-container { gap: 4px; }
+.stars-container { font-size: 18px; }
+.card { min-height: 100px; padding: 8px; }
+.card-title { font-size: 30px; }
+.card-emoji { font-size: 44px; }
+.flip-hint { font-size: 12px; margin-top: 2px; }
+.hard-btn { min-height: 34px; padding: 4px 16px; }
+.btn-nav { padding: 8px 10px; font-size: 17px; }
+.btn-audio { padding: 6px 14px; font-size: 20px; }
+#cnt { font-size: 14px; }
+.footer-meta { min-height: 17px; }
 }
 
 /* Milestone Overlay */
@@ -411,11 +470,13 @@ z-index: 1000;
 <button class="btn-audio" onclick="speak()" title="הקרא מילה">🔊</button>
 <button class="btn-nav" onclick="changeCard(1)">הבא ⬅️</button>
 </div>
+<div class="footer-meta">
 <div id="cnt">1 / 42</div>
+<div id="app-ver">v1.2</div>
+</div>
 </div>
 
 <div id="confetti-wrapper"></div>
-<div id="app-ver" style="position:fixed;bottom:4px;left:6px;font-size:10px;color:#8a7a99;opacity:.8;pointer-events:none">v1.1</div>
 
 <script>
 const allWords = [
