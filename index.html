@@ -125,6 +125,50 @@ background: white;
 color: var(--p);
 box-shadow: 0 2px 6px rgba(0,0,0,0.08);
 }
+.list-btn.muted {
+opacity: 0.55;
+}
+#hard-msg {
+font-size: 12px;
+font-weight: 700;
+color: var(--p);
+background: #FFF6DE;
+border: 1px solid var(--s);
+border-radius: 8px;
+padding: 4px 10px;
+display: none;
+}
+#hard-msg.show { display: block; }
+
+/* v1.1: סימון מילים מאתגרות */
+.hard-row {
+display: flex;
+justify-content: center;
+width: 100%;
+margin-top: 8px;
+}
+.hard-btn {
+display: inline-flex;
+align-items: center;
+gap: 6px;
+min-height: 40px;
+padding: 8px 18px;
+border-radius: 12px;
+border: 2px solid var(--p);
+background: white;
+color: var(--p);
+font-family: inherit;
+font-size: 14px;
+font-weight: 800;
+cursor: pointer;
+box-shadow: 0 2px 6px rgba(91,42,134,0.08);
+}
+.hard-btn.marked {
+background: var(--s);
+border-color: var(--s);
+color: #3A2200;
+}
+.hard-btn .hard-ico { display: block; flex: none; }
 
 /* Row 2: Action Tools */
 .tools-row {
@@ -336,7 +380,9 @@ z-index: 1000;
 <div class="list-selector">
 <button class="list-btn active" id="btn-list-all" onclick="setListType('all')">📚 הכל (42)</button>
 <button class="list-btn" id="btn-list-new" onclick="setListType('new')">✨ חדשות (42)</button>
+<button class="list-btn muted" id="btn-list-hard" onclick="setListType('hard')"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-1px"><path d="M5 21V4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 4h12l-3 4.5 3 4.5H6z" fill="currentColor"/></svg> מאתגרות (<span id="n-hard">0</span>)</button>
 </div>
+<div id="hard-msg" role="status">עדיין לא סומנו מילים מאתגרות. סמנו מילה בכפתור שמתחת לכרטיסייה.</div>
 
 <!-- Row 2: Action Controls -->
 <div class="tools-row">
@@ -353,6 +399,9 @@ z-index: 1000;
 <div id="card-text" class="card-title">a variety of</div>
 </div>
 <div class="flip-hint">לחצי/י על הכרטיסייה כדי להפוך 🔄</div>
+<div class="hard-row">
+<button class="hard-btn" id="hard-btn" type="button" onclick="toggleHard(event)" aria-pressed="false"><svg class="hard-ico" id="hard-ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path id="hard-flag" d="M6 4h12l-3 4.5 3 4.5H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span id="hard-label">סמן כמאתגרת</span></button>
+</div>
 </div>
 
 <!-- Footer Navigation Section -->
@@ -366,7 +415,7 @@ z-index: 1000;
 </div>
 
 <div id="confetti-wrapper"></div>
-<div id="app-ver" style="position:fixed;bottom:4px;left:6px;font-size:10px;color:#8a7a99;opacity:.8;pointer-events:none">v1.0</div>
+<div id="app-ver" style="position:fixed;bottom:4px;left:6px;font-size:10px;color:#8a7a99;opacity:.8;pointer-events:none">v1.1</div>
 
 <script>
 const allWords = [
@@ -421,11 +470,73 @@ let isHebrewFirst = false;
 let isFlipped = false;
 let showEmoji = false;
 
+// v1.1: מילים מאתגרות – נשמרות לפי הטקסט באנגלית
+const HARD_KEY = 'english-cards-grade7-hard';
+let listType = 'all';
+let hardWords = new Set();
+try { hardWords = new Set(JSON.parse(localStorage.getItem(HARD_KEY) || '[]')); } catch (e) { hardWords = new Set(); }
+let hardMsgTimer = null;
+
+function saveHard() {
+try { localStorage.setItem(HARD_KEY, JSON.stringify(Array.from(hardWords))); } catch (e) {}
+}
+function isHard(w) { return !!w && hardWords.has(w.e); }
+function hardList() { return allWords.filter(isHard); }
+function updateHardUI() {
+const n = hardList().length;
+document.getElementById('n-hard').innerText = n;
+const cur = activeWords[currentIndex];
+const marked = isHard(cur);
+const btn = document.getElementById('hard-btn');
+btn.classList.toggle('marked', marked);
+btn.setAttribute('aria-pressed', marked ? 'true' : 'false');
+document.getElementById('hard-flag').setAttribute('fill', marked ? 'currentColor' : 'none');
+document.getElementById('hard-label').innerText = marked ? 'מאתגרת ✓ (לחצו להסרה)' : 'סמן כמאתגרת';
+document.getElementById('btn-list-hard').classList.toggle('muted', n === 0 && listType !== 'hard');
+}
+function showHardMsg(text) {
+const m = document.getElementById('hard-msg');
+m.innerText = text;
+m.classList.add('show');
+clearTimeout(hardMsgTimer);
+hardMsgTimer = setTimeout(function() { m.classList.remove('show'); }, 2500);
+}
+function toggleHard(ev) {
+if (ev) ev.stopPropagation();
+const cur = activeWords[currentIndex];
+if (!cur) return;
+if (hardWords.has(cur.e)) hardWords.delete(cur.e); else hardWords.add(cur.e);
+saveHard();
+if (listType === 'hard') {
+const rest = activeWords.filter(isHard);
+if (rest.length === 0) {
+setListType('all');
+showHardMsg('הוסר הסימון מהמילה האחרונה – חזרנו לכל המילים.');
+return;
+}
+const idx = rest.indexOf(cur);
+activeWords = rest;
+currentIndex = idx >= 0 ? idx : Math.min(currentIndex, rest.length - 1);
+if (idx < 0) { updateDisplay(); } else { renderCardContent(); document.getElementById('cnt').innerText = (currentIndex + 1) + " / " + activeWords.length; document.getElementById('pb').style.width = (((currentIndex + 1) / activeWords.length) * 100) + "%"; updateHardUI(); }
+return;
+}
+updateHardUI();
+}
+
 function setListType(type) {
+if (type === 'hard' && hardList().length === 0) {
+showHardMsg('עדיין לא סומנו מילים מאתגרות. סמנו מילה בכפתור שמתחת לכרטיסייה.');
+return;
+}
+listType = type;
+document.getElementById('hard-msg').classList.remove('show');
 document.getElementById('btn-list-all').classList.toggle('active', type === 'all');
 document.getElementById('btn-list-new').classList.toggle('active', type === 'new');
+document.getElementById('btn-list-hard').classList.toggle('active', type === 'hard');
 
-if (type === 'new') {
+if (type === 'hard') {
+activeWords = hardList();
+} else if (type === 'new') {
 activeWords = allWords.filter(function(w) { return w.isNew; });
 } else {
 activeWords = allWords.slice();
@@ -510,6 +621,7 @@ document.getElementById('cnt').innerText = (currentIndex + 1) + " / " + activeWo
 const progress = ((currentIndex + 1) / activeWords.length) * 100;
 document.getElementById('pb').style.width = progress + "%";
 updateStars();
+updateHardUI();
 }
 
 function updateStars() {
